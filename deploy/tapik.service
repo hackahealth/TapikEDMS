@@ -1,0 +1,20 @@
+[Unit]
+Description=TAPIK Online (DCC, contracts, customer portal)
+After=network.target
+
+[Service]
+Type=simple
+User=tapik
+WorkingDirectory=/opt/tapik
+ExecStart=/usr/bin/node /opt/tapik/server/server.js
+Environment=HOST=127.0.0.1
+Environment=PORT=8765
+Environment=TZ=Asia/Tehran
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/opt/tapik/data /opt/tapik/Archive
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+README-FA.txt text eol=crlf
+*.docx binary
+*.pdf binary
+*.xlsx binary
+*.png binary
+app/js/vendor/*.js -diff linguist-vendored
+app/js/ts-data.js -diff linguist-generated

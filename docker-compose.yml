@@ -1,0 +1,8 @@
+services:
+  tapik:
+    build: .
+    restart: always
+    ports: ["8765:8765"]
+    volumes:
+      - ./data:/data
+      - ./Archive:/app/Archive

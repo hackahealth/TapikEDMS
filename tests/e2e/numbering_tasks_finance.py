@@ -1,0 +1,97 @@
+import sys, re, openpyxl
+from playwright.sync_api import sync_playwright
+S = sys.argv[1]; B = 'http://localhost:8800'; errs = []
+def top(pg): return pg.locator('.overlay').last
+def close_all(pg):
+    while pg.locator('.overlay').count(): pg.locator('.overlay').last.locator('.modal-foot [data-close]').last.click(); pg.wait_for_timeout(200)
+J = lambda pg, e: pg.evaluate(e)
+shot = lambda pg, n: pg.screenshot(path=f'{S}/v6_{n}.png')
+# client-format MDR
+wb = openpyxl.Workbook(); ws = wb.active; ws.title = 'Sheet1'
+ws.append(['پروژه نیروگاه ۱۰ مگاوات – لیست مدارک']); ws.append([])
+ws.append(['Item', 'Document Number', 'Document Title', 'Discipline', 'Doc. Type', 'WBS', 'Plan Date'])
+ws.append([1, 'NZR-EL-DWG-0001', 'Single Line Diagram', 'EL', 'Drawing', 'E01', '1405/08/01'])
+ws.append([2, 'NZR-EL-CAL-0002', 'Cable Sizing Calculation', 'EL', 'Calculation', 'E01', '1405/08/10'])
+ws.append([3, 'NZR-CV-DWG-0003', 'Foundation Layout', 'CV', 'Drawing', 'C01', '1405/08/20'])
+wb.save(f'{S}/mdr_client.xlsx')
+with sync_playwright() as p:
+    b = p.chromium.launch(); st = b.new_context(viewport={'width': 1480, 'height': 950}, accept_downloads=True); A = st.new_page()
+    A.on('pageerror', lambda e: errs.append('A ' + str(e))); A.on('dialog', lambda d: d.accept()); st.on('page', lambda np: np.close() if np != A else None)
+    A.goto(B + '/'); A.wait_for_url('**/login'); A.fill('#u', 'admin'); A.fill('#p', 'Admin#12345'); A.click('#b'); A.wait_for_timeout(1500)
+    cust = J(A, 'db.customers[0].id'); qc = J(A, 'db.contracts[0].id')
+    # ---- numbering: DISC + client scheme for YZM
+    A.goto(B + '/#set/coding'); A.wait_for_timeout(600)
+    A.fill('#sPattern', '{PREFIX}-{PRJ}-{DISC}-{TYP}-{JYY}-{SEQ}'); A.select_option('#sScope', 'PRJ_TYP_DISC'); A.click('#sSave'); A.wait_for_timeout(700)
+    A.select_option('#csPrj', 'YZM'); A.wait_for_timeout(300); A.check('#csOn'); A.fill('#csPre', 'HLY'); A.fill('#csPat', '{CPREFIX}-{DISC}-{TYP}-{SEQ}'); A.fill('[data-dm="E"]', 'EL'); A.fill('[data-tm="DWG"]', 'DW'); A.click('#csSave'); A.wait_for_timeout(700)
+    print('client preview', A.inner_text('#csPrev'))
+    A.goto(B + '/#docs'); A.wait_for_timeout(500); A.click('#btnNew'); A.wait_for_timeout(400); m = top(A)
+    m.locator('#fPrj').select_option('YZM'); m.locator('#fTyp').select_option('DWG'); m.locator('#fDisc').select_option('E'); m.locator('#fTitle').fill('نقشه تست دو شماره'); A.wait_for_timeout(300)
+    print('preview nos', m.locator('#pvNo').inner_text(), '|', m.locator('#pvCNo').inner_text()); m.locator('#bSave').click(); A.wait_for_timeout(1200); close_all(A)
+    A.click('#btnNew'); A.wait_for_timeout(400); m = top(A); m.locator('#fPrj').select_option('YZM'); m.locator('#fTyp').select_option('DWG'); m.locator('#fDisc').select_option('E'); m.locator('#fTitle').fill('نقشه با شماره دستی کارفرما')
+    m.locator('#fCManual').check(); m.locator('#fCNo').fill('HLY-EL-DW-9001'); m.locator('#bSave').click(); A.wait_for_timeout(1200); close_all(A)
+    print('docs', J(A, 'db.docs.slice(-2).map(d=>d.docNo+" / "+d.clientNo)')); shot(A, '01_docs')
+    # ---- kinds editor: add obligation to design kind & new kind
+    A.goto(B + '/#set/kinds'); A.wait_for_timeout(600); A.click('[data-ed="design"]'); A.wait_for_timeout(500); m = top(A)
+    m.locator('#keObl .g-add').click(); rows = m.locator('#keObl tbody tr').count(); m.locator(f'#keObl tbody tr:nth-child({rows}) input[data-k=title]').fill('ارسال گزارش پیشرفت ماهانه طراحی'); m.locator(f'#keObl tbody tr:nth-child({rows}) select[data-k=base]').select_option('start'); m.locator(f'#keObl tbody tr:nth-child({rows}) input[data-k=days]').fill('30')
+    m.locator('#keReq').fill('درخواست تهیه سند (DRQ)\nدرخواست تغییر طراحی\nسؤال فنی (TQ)'); m.locator('#keSave').click(); A.wait_for_timeout(900)
+    A.click('#kNew'); A.wait_for_timeout(400); m = top(A); m.locator('#keKey').fill('survey'); m.locator('#keBase').select_option('insp'); m.locator('#keFa').fill('نقشه‌برداری و ژئوتکنیک'); m.locator('#keSh').fill('نقشه‌برداری'); m.locator('#keF_tests').check(); m.locator('#keSave').click(); A.wait_for_timeout(900)
+    print('kinds', J(A, 'Object.keys(CONTRACT_KINDS).join(",")'), J(A, 'kindObligations("design").length')); shot(A, '02_kinds')
+    # ---- templates: edit QC CL-01 & new template
+    A.goto(B + '/#set/tpl'); A.wait_for_timeout(700); A.click('[data-ce="CL-01"]'); A.wait_for_timeout(400); m = top(A); m.locator('.g-add').click(); n = m.locator('tbody tr').count(); m.locator(f'tbody tr:nth-child({n}) input[data-k=t]').fill('آیتم اضافه‌شده توسط کاربر'); m.locator('#ceS').click(); A.wait_for_timeout(800)
+    A.fill('#tpQ', 'HV-01'); A.wait_for_timeout(400); A.click('[data-e="TS-HV-01"]'); A.wait_for_timeout(700); m = top(A); m.locator('#teFa').fill('تست شیت کلید قدرت (ویرایش‌شده)'); m.locator('#teS').click(); A.wait_for_timeout(900)
+    print('CL-01 items', J(A, 'QC_CL["CL-01"].length'), 'override', J(A, 'tplById("TS-HV-01").fa')); shot(A, '03_tpl')
+    # ---- contract print + analyzer on seeded docx
+    A.goto(B + f'/#ctr/{qc}/text'); A.wait_for_timeout(700); shot(A, '04_text'); A.click('#ctPrint'); A.wait_for_timeout(500)
+    A.click('#wsAn'); A.wait_for_timeout(400); top(A).locator('#anGo').click(); A.wait_for_timeout(2500); shot(A, '05_analyzer')
+    print('analyzer', top(A).locator('.tiles').inner_text().replace('\n', ' | ')[:200])
+    top(A).locator('#anApply').click(); A.wait_for_timeout(1200)
+    print('obligations after', J(A, f'ctrById("{qc}").obligations.length'))
+    # ---- design lump with CBS + MDR client-format import
+    A.goto(B + '/#ctr'); A.wait_for_timeout(500); A.click('#bNewCtr'); A.wait_for_timeout(300)
+    A.select_option('#nKind', 'design'); A.select_option('#nPrj', 'YZM'); A.select_option('#nCust', cust); A.fill('#nTitle', 'طراحی مقطوع'); A.fill('#nAmt', '1,000,000,000'); A.select_option('#nPricing', 'lump'); A.click('#nSave'); A.wait_for_timeout(1200)
+    ds = A.url.split('/')[-2]; A.fill('#iSign', '1405/06/01'); A.fill('#iStart', '1405/06/05'); A.click('#iSave'); A.wait_for_timeout(900)
+    A.goto(B + f'/#ctr/{ds}/mdr'); A.wait_for_timeout(600); A.set_input_files('#mdrImp', f'{S}/mdr_client.xlsx'); A.wait_for_timeout(1500); shot(A, '06_map')
+    m = top(A); print('auto map', {k: m.locator('#imF_' + k).input_value() for k in ['code', 'clientNo', 'title', 'typ', 'disc', 'cbs', 'planned']})
+    m.locator('#imF_code').select_option(''); A.wait_for_timeout(300); m.locator('#imGo').click(); A.wait_for_timeout(1300)
+    print('mdr', J(A, f'ctrById("{ds}").mdr.map(x=>[x.clientNo,x.title,x.typ,x.cbs,x.planned])'))
+    A.goto(B + f'/#ctr/{ds}/cbs'); A.wait_for_timeout(600); A.fill('#cbsGrid tbody tr:nth-child(1) input[data-k=title]', 'طراحی برق'); A.fill('#cbsGrid tbody tr:nth-child(1) input[data-k=pct]', '70'); A.fill('#cbsGrid tbody tr:nth-child(2) input[data-k=title]', 'طراحی سیویل'); A.fill('#cbsGrid tbody tr:nth-child(2) input[data-k=pct]', '30'); A.click('#cbsSave'); A.wait_for_timeout(900); shot(A, '07_cbs')
+    A.goto(B + f'/#ctr/{ds}/mdr'); A.wait_for_timeout(600); A.click('#mdrBulk'); A.wait_for_timeout(1500)
+    J(A, f'(async()=>{{const c=ctrById("{ds}");c.mdr.slice(0,2).forEach(x=>{{const d=docById(x.docId);d.revisions[0].purpose="IFA";}});await persist();}})()'); A.wait_for_timeout(700)
+    print('values', J(A, f'(()=>{{const c=ctrById("{ds}");return c.mdr.map(x=>[docById(x.docId).docNo,docById(x.docId).clientNo,mdrValue(c,x),mdrProgress(c,x).pct])}})()'))
+    A.goto(B + f'/#ctr/{ds}/ipc'); A.wait_for_timeout(500); A.click('#ipNew'); A.wait_for_timeout(700); shot(A, '08_ipc'); top(A).locator('#ipSub').click(); A.wait_for_timeout(1300)
+    print('ipc', J(A, f'(()=>{{const c=ctrById("{ds}");return ipcTotals(c,c.ipcs[0])}})()'))
+    A.locator('tbody tr').first.click(); A.wait_for_timeout(500); top(A).locator('#ipInv').click(); A.wait_for_timeout(600); top(A).locator('#vSave').click(); A.wait_for_timeout(1300); close_all(A)
+    # receipt 300M
+    J(A, f'''(async()=>{{const c=ctrById("{ds}");db.receipts.push({{id:uid(),no:nextReceiptNo(todayIso()),date:todayIso(),customerId:c.customerId,contractId:c.id,method:"transfer",amount:300000000,allocations:[],cheque:{{}},files:[]}});
+      db.receipts.push({{id:uid(),no:"RC-X",date:todayIso(),customerId:c.customerId,contractId:c.id,method:"cheque",amount:200000000,allocations:[],cheque:{{no:"123",bank:"ملت",dueDate:addDays(todayIso(),60),status:"pending"}},files:[]}});await persist();}})()'''); A.wait_for_timeout(700)
+    print('balance', J(A, f'customerBalance("{cust}")'), J(A, f'contractAccount(ctrById("{ds}"))'))
+    A.goto(B + '/#fin/ana'); A.wait_for_timeout(800); shot(A, '09_ana')
+    A.goto(B + '/#fin/cust'); A.wait_for_timeout(500); A.locator('#cTbl tbody tr').first.click(); A.wait_for_timeout(600); shot(A, '10_ledger'); close_all(A)
+    # ---- tasks: create & assign to customer user
+    A.goto(B + '/#set/users'); A.wait_for_timeout(800); A.click('#uNew'); A.wait_for_timeout(300)
+    A.fill('#uName', 'client1'); A.fill('#uFull', 'مهندس کارفرما'); A.select_option('#uRole', 'customer'); A.select_option('#uCust', cust); A.click('#uSave'); A.wait_for_timeout(1000)
+    pw = re.search(r'رمز موقت: (\S+)', top(A).locator('pre').inner_text()).group(1); close_all(A)
+    A.reload(); A.wait_for_timeout(1500)
+    A.goto(B + '/#tasks'); A.wait_for_timeout(600); A.click('#tkNew'); A.wait_for_timeout(400); m = top(A)
+    m.locator('#tkTi').fill('ارسال اطلاعات ژئوتکنیک'); m.locator('#tkC').select_option(ds); A.wait_for_timeout(200)
+    cid = J(A, 'serverCfg.people.find(p=>p.username!=="admin"&&p.role==="customer")?.id || serverCfg.people.find(p=>p.role==="customer").id'); top(A).locator('#tkA').select_option(cid); m.locator('#tkD').fill('1405/07/15'); m.locator('#tkSave').click(); A.wait_for_timeout(1200)
+    A.click('#tkNew'); A.wait_for_timeout(400); m = top(A); m.locator('#tkTi').fill('یادداشت داخلی: بررسی نقشه SLD'); m.locator('#tkT').select_option('note'); m.locator('#tkSave').click(); A.wait_for_timeout(1000)
+    A.select_option('#tfW', 'all'); A.wait_for_timeout(600); shot(A, '11_tasks'); A.click('[data-v=board]'); A.wait_for_timeout(500); shot(A, '12_board')
+    # ---- portal
+    cx = b.new_context(viewport={'width': 1300, 'height': 950}); C = cx.new_page(); C.on('pageerror', lambda e: errs.append('C ' + str(e))); C.on('dialog', lambda d: d.accept()); cx.on('page', lambda np: np.close() if np != C else None)
+    C.goto(B + '/'); C.fill('#u', 'client1'); C.fill('#p', pw); C.click('#b'); C.wait_for_timeout(1500); C.fill('#pOld', pw); C.fill('#pNew', 'Client#2026x'); C.fill('#pNew2', 'Client#2026x'); C.click('#pSave'); C.wait_for_timeout(1300)
+    print('portal todos', C.eval_on_selector_all('.todo .tt', 'e=>e.map(x=>x.textContent)'))
+    C.click('.todo:has-text("وظیفه")'); C.wait_for_timeout(700); m = top(C); m.locator('#ptM').fill('اطلاعات در حال آماده‌سازی است'); m.locator('#ptSt').select_option('doing'); m.locator('#ptSave').click(); C.wait_for_timeout(1300)
+    C.goto(B + '/portal/#tasks'); C.wait_for_timeout(700); C.click('#ptN'); C.wait_for_timeout(400); m = top(C); m.locator('#ntTi').fill('بازدید خارج از نوبت از محل ترانس'); m.locator('#ntT').select_option('visit'); m.locator('#ntS').click(); C.wait_for_timeout(1300); shot(C, '13_ptasks')
+    # DRQ with client price, counter
+    C.goto(B + f'/portal/#c/{ds}/overview'); C.wait_for_timeout(600); C.click('#xDrq'); C.wait_for_timeout(400); m = top(C)
+    m.locator('#dTi').fill('نقشه سیستم ارتینگ'); m.locator('#dPr').fill('80000000'); m.locator('#dS').click(); C.wait_for_timeout(1300)
+    C.goto(B + f'/portal/#c/{ds}/fin'); C.wait_for_timeout(700); shot(C, '14_pfin')
+    A.reload(); A.wait_for_timeout(1200)
+    print('staff tasks', J(A, 'db.tasks.map(t=>t.no+" "+t.title+" "+t.status+" "+t.side+" "+(t.thread||[]).length)'))
+    A.goto(B + f'/#ctr/{ds}/req'); A.wait_for_timeout(600); A.locator('tbody tr').first.click(); A.wait_for_timeout(600); shot(A, '15_drq_staff')
+    m = top(A); m.locator('#dqP').fill('110000000'); m.locator('#dqSend').click(); A.wait_for_timeout(1300)
+    C.goto(B + '/portal/#home'); C.wait_for_timeout(900); C.click('.todo:has-text("پیشنهاد")'); C.wait_for_timeout(700); m = top(C); m.locator('details summary').last.click(); m.locator('#dqP').fill('95000000'); m.locator('#dqCt').click(); C.wait_for_timeout(1300)
+    A.reload(); A.wait_for_timeout(1200); A.goto(B + f'/#ctr/{ds}/req'); A.wait_for_timeout(600); A.locator('tbody tr').first.click(); A.wait_for_timeout(600); top(A).locator('#dqAccC').click(); A.wait_for_timeout(1300)
+    print('drq', J(A, f'(()=>{{const c=ctrById("{ds}");const q=c.requests[0];return [q.quote.status,q.offers.map(o=>o.by+":"+o.price),c.mdr.filter(x=>x.drqId).map(x=>x.title+" "+x.rate)]}})()'))
+    print('ERRORS', errs); b.close()

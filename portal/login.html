@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ورود – TAPIK Online</title>
+<style>
+:root{--navy:#1F4E78;--gold:#C9A227}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#1F4E78 0%,#163a5a 55%,#0f2940 100%);font:14px/1.7 "Segoe UI","Vazirmatn",Tahoma,Arial,sans-serif;color:#1d2733;padding:16px}
+.box{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);width:min(400px,100%);padding:30px 28px}
+.logo{width:64px;height:64px;border-radius:50%;border:3px solid var(--gold);display:grid;place-items:center;margin:0 auto 10px;color:var(--navy);font:700 12px Arial}
+h1{font-size:18px;text-align:center;margin:0;color:var(--navy)}
+.sub{text-align:center;color:#6b7785;font-size:12.5px;margin-bottom:22px}
+label{display:block;font-size:12.5px;font-weight:600;color:#4b5866;margin:12px 0 4px}
+input{width:100%;border:1px solid #cfd7e0;border-radius:9px;padding:10px 12px;font:inherit;direction:ltr}
+input:focus{outline:2px solid #9cc0e4;border-color:#7aa6d2}
+button{width:100%;margin-top:20px;background:var(--navy);color:#fff;border:0;border-radius:9px;padding:11px;font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+.err{background:#fbe4e1;color:#c0392b;border-radius:8px;padding:8px 12px;margin-top:14px;display:none;font-size:13px}
+.foot{text-align:center;color:#8a939c;font-size:11.5px;margin-top:20px;direction:ltr}
+</style>
+</head>
+<body>
+<form class="box" id="f" autocomplete="on">
+  <div class="logo">TAPIK</div>
+  <h1>سامانه اسناد و قراردادهای تاپیک</h1>
+  <div class="sub">شرکت توسعه انرژی پایدار یاران کهربا — ورود کارکنان و مشتریان</div>
+  <label for="u">نام کاربری</label><input id="u" name="username" autocomplete="username" required autofocus>
+  <label for="p">رمز عبور</label><input id="p" name="password" type="password" autocomplete="current-password" required>
+  <button id="b" type="submit">ورود</button>
+  <div class="err" id="e"></div>
+  <div class="foot">TAPIK · Third Party Engineering · Inspection · QC · Commissioning</div>
+</form>
+<script>
+document.getElementById('f').onsubmit = async ev => {
+  ev.preventDefault();
+  const b = document.getElementById('b'), e = document.getElementById('e'); b.disabled = true; e.style.display = 'none';
+  try {
+    const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-TAPIK': '1' }, credentials: 'same-origin',
+      body: JSON.stringify({ username: document.getElementById('u').value, password: document.getElementById('p').value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'خطا در ورود');
+    location.href = d.next + (d.mustChange ? (d.role === 'customer' ? '#account' : '#set/account') : '');
+  } catch (x) { e.textContent = x.message; e.style.display = 'block'; b.disabled = false; }
+};
+</script>
+</body>
+</html>

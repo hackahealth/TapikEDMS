@@ -1,0 +1,12 @@
+# runtime data — never commit (database, users/password hashes, sessions, SMTP password, logs, backups)
+data/
+# uploaded/archived files of documents (customer documents)
+Archive/*
+!Archive/.gitkeep
+# local / OS
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+__pycache__/
+/tmp/
