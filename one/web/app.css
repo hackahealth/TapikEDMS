@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+:root{--bg:#f5f7fa;--card:#fff;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--acc:#1e3a5f;--ok:#047857;--bad:#b91c1c}
+*{box-sizing:border-box}body{margin:0;font:14px/1.7 Vazirmatn,Tahoma,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;gap:12px;align-items:center;padding:8px 16px;background:var(--acc);color:#fff}header a{color:#fff;text-decoration:none}.sp{flex:1}
+#shell{display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;min-height:100vh}header{grid-column:1/3}
+nav{background:#fff;border-left:1px solid var(--line);padding:8px;overflow:auto}nav h4{margin:12px 8px 4px;color:var(--mute);font-size:12px}nav a{display:block;padding:4px 8px;border-radius:6px;color:var(--ink);text-decoration:none}nav a.on{background:#e8eef6;font-weight:bold}
+main{padding:16px;overflow:auto}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+.login{max-width:340px;margin:12vh auto;display:grid;gap:10px}label{display:grid;gap:4px;color:var(--mute);font-size:13px}
+input,select,textarea,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}button{background:var(--acc);color:#fff;border:0;cursor:pointer}button.link{background:none;color:inherit;text-decoration:underline}button.sec{background:#fff;color:var(--acc);border:1px solid var(--acc)}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th{background:#f9fafb;font-weight:600}
+.err{color:var(--bad)}.ok{color:var(--ok)}.badge{background:#f59e0b;color:#111;border-radius:9px;padding:0 6px;font-size:12px}.badge:empty{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+dialog{border:0;border-radius:12px;padding:0;max-width:720px;width:92vw}dialog form{padding:16px;display:grid;gap:10px}#toast{position:fixed;bottom:16px;left:16px;background:#111;color:#fff;padding:8px 14px;border-radius:8px}
+@media(max-width:760px){#shell{grid-template-columns:1fr}nav{display:flex;overflow-x:auto}nav h4{display:none}}
