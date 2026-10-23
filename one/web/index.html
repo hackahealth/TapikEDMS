@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TAPIK One</title><link rel="stylesheet" href="app.css"></head>
+<body>
+<div id="login" hidden><form id="lf" class="card login"><h1>TAPIK One</h1><label>نام کاربری<input name="username" autocomplete="username" required></label><label>رمز عبور<input name="password" type="password" autocomplete="current-password" required></label><button>ورود</button><p class="err" id="lerr"></p></form></div>
+<div id="shell" hidden>
+  <header><b>TAPIK One</b><select id="co"></select><span class="sp"></span><a href="#/inbox">کارتابل <span id="ic" class="badge"></span></a><a href="#/notifications">اعلان‌ها <span id="nc" class="badge"></span></a><span id="who"></span><button id="out" class="link">خروج</button></header>
+  <nav id="nav"></nav><main id="main"></main>
+</div>
+<script src="lib/jalali.js"></script><script src="app.js"></script>
+</body></html>

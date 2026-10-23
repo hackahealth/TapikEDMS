@@ -1,0 +1,7 @@
+TAPIK One / TAPIK Online
+Copyright 2026 Yaran Kahroba Sustainable Energy Development Company (TAPIK)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party components:
+  ExcelJS (app/js/vendor/exceljs.min.js) - MIT License, see app/js/vendor/exceljs-LICENSE.txt
