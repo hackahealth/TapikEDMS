@@ -58,4 +58,4 @@ bash tests/e2e/run.sh             # or: bash tests/e2e/run.sh pricing_models
 
 ## مجوز
 
-اختصاصی — متعلق به شرکت توسعه انرژی پایدار یاران کهربا (TAPIK). کتابخانه ExcelJS تحت مجوز MIT (`app/js/vendor/exceljs-LICENSE.txt`).
+[Apache License 2.0](LICENSE) — حق نشر © شرکت توسعه انرژی پایدار یاران کهربا (TAPIK). اعلان کتابخانه‌های سوم‌شخص در [NOTICE](NOTICE) آمده است.
