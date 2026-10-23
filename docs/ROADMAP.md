@@ -8,7 +8,7 @@ Source of scope: `TAPIK-One-Needs-Assessment-v2.0` (15 chapters, 39 modules, 260
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Repository, license, foundations (identity, roles, multi-company, audit log) | in progress |
+| 0 | Repository, license, foundations (identity, roles, multi-company, audit log) | core API done (`one/`); UI, Windows auth, 2FA pending |
 | 1 | Notification center, unified inbox, secretariat | planned |
 | 2 | Document management, portal, file sharing | planned |
 | 3 | BPMS, dashboards | planned |
