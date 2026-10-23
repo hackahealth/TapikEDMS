@@ -11,7 +11,15 @@ const MIGRATIONS = [
  CREATE TABLE assignment(id INTEGER PRIMARY KEY, person_id INTEGER NOT NULL REFERENCES person(id), company_id INTEGER NOT NULL REFERENCES company(id), role_id INTEGER NOT NULL REFERENCES role(id), unit_id INTEGER REFERENCES org_unit(id));
  CREATE UNIQUE INDEX assignment_uq ON assignment(person_id, company_id, role_id, IFNULL(unit_id, 0));
  CREATE TABLE session(id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES user(id), csrf TEXT NOT NULL, expires INTEGER NOT NULL);
- CREATE TABLE audit(seq INTEGER PRIMARY KEY, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, entity TEXT, detail TEXT, prev TEXT NOT NULL, hash TEXT NOT NULL);`
+ CREATE TABLE audit(seq INTEGER PRIMARY KEY, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, entity TEXT, detail TEXT, prev TEXT NOT NULL, hash TEXT NOT NULL);`,
+`CREATE TABLE module_migration(key TEXT PRIMARY KEY, version INTEGER NOT NULL);
+ CREATE TABLE setting(company_id INTEGER NOT NULL DEFAULT 0, key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(company_id, key));
+ CREATE TABLE sequence(company_id INTEGER NOT NULL, key TEXT NOT NULL, value INTEGER NOT NULL, PRIMARY KEY(company_id, key));
+ CREATE TABLE inbox(id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, person_id INTEGER NOT NULL REFERENCES person(id), kind TEXT NOT NULL, ref TEXT NOT NULL, title TEXT NOT NULL, due TEXT, priority INTEGER NOT NULL DEFAULT 2, status TEXT NOT NULL DEFAULT 'open', created INTEGER NOT NULL, done INTEGER, from_person INTEGER);
+ CREATE INDEX inbox_person ON inbox(person_id, status);
+ CREATE TABLE notification(id INTEGER PRIMARY KEY, company_id INTEGER, person_id INTEGER NOT NULL REFERENCES person(id), title TEXT NOT NULL, body TEXT, link TEXT, level TEXT NOT NULL DEFAULT 'info', created INTEGER NOT NULL, read INTEGER);
+ CREATE INDEX notification_person ON notification(person_id, read);
+ CREATE TABLE file(id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, sha256 TEXT NOT NULL, name TEXT NOT NULL, mime TEXT, size INTEGER NOT NULL, path TEXT NOT NULL, owner INTEGER, created INTEGER NOT NULL, deleted INTEGER);`
 ];
 function open(file) {
   const db = new DatabaseSync(file);
